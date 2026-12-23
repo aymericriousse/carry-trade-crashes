@@ -1,6 +1,5 @@
 import pandas as pd
 import matplotlib.pyplot as plt
-import cot_reports as cot
 from pathlib import Path
 
 pd.set_option("display.max_columns", None)
@@ -18,11 +17,16 @@ CODES = {
 }
 
 if Path(RAW_PATH).exists():
+    print("Lecture du fichier COT existant")
     cot_raw = pd.read_csv(RAW_PATH, dtype={"CFTC Contract Market Code": str}, low_memory=False)
 else:
+    print("Téléchargement des rapports COT")
     cot_list = []
     for year in range(2003, 2027):
-        cot_yearly = cot.cot_year(year, cot_report_type="legacy_fut", store_txt=False)
+        url = f"https://www.cftc.gov/files/dea/history/deacot{year}.zip"
+        cot_yearly = pd.read_csv(url, compression="zip", dtype={"CFTC Contract Market Code": str},
+                                 low_memory=False, storage_options={"User-Agent": "Mozilla/5.0"})
+        print(year, cot_yearly["As of Date in Form YYYY-MM-DD"].min(), cot_yearly["As of Date in Form YYYY-MM-DD"].max())
         cot_list.append(cot_yearly)
     cot_raw = pd.concat(cot_list)
     cot_raw.to_csv(RAW_PATH, index=False)
